@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Which Inference Analytics</title>
+<meta name="description" content="Entity and technical audit of Inference Analytics' four sites, with the fixes and an AI-answer scorer.">
+<style>:root{color-scheme:light dark}*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}img,svg,video{max-width:100%;height:auto}button,input,select,textarea{font:inherit;color:inherit}table{border-collapse:collapse}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#f4f3ef; --panel:#ffffff; --panel2:#f9f8f4; --ink:#16181b; --mut:#5d646b; --faint:#878e95;
+  --line:#dcd9d0; --line2:#eae7df;
+  --ok:#1f6b45; --okbg:#e4f0e9; --warn:#97590c; --warnbg:#f6ecdc; --bad:#a8332c; --badbg:#f7e6e4;
+  --accent:#27466e; --accentbg:#e6edf6; --code:#f3f1ea;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1113; --panel:#171a1d; --panel2:#1c1f23; --ink:#e7e5e0; --mut:#a2a8ae; --faint:#7a8188;
+  --line:#2b3034; --line2:#23272b;
+  --ok:#62c48f; --okbg:#14251c; --warn:#e0a24f; --warnbg:#2a2113; --bad:#e2706a; --badbg:#2a1716;
+  --accent:#8db4e6; --accentbg:#16212d; --code:#14171a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f1113; --panel:#171a1d; --panel2:#1c1f23; --ink:#e7e5e0; --mut:#a2a8ae; --faint:#7a8188;
+  --line:#2b3034; --line2:#23272b;
+  --ok:#62c48f; --okbg:#14251c; --warn:#e0a24f; --warnbg:#2a2113; --bad:#e2706a; --badbg:#2a1716;
+  --accent:#8db4e6; --accentbg:#16212d; --code:#14171a; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:22px 48px}
+.wrap{max-width:1160px;margin:0 auto}
+h1{font:600 26px/1.2 var(--serif);margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+h2{font:600 18px/1.3 var(--serif);margin:0 0 10px;text-wrap:balance}
+h3{font:600 11.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+p{margin:0 0 10px;max-width:70ch}
+.mut{color:var(--mut)} .faint{color:var(--faint)} .mono{font-family:var(--mono)}
+.lede{color:var(--mut);max-width:78ch}
+nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);margin:16px 0 18px;padding-bottom:10px}
+nav a{font:500 13.5px var(--sans);color:var(--mut);text-decoration:none;padding:7px 12px;border-radius:6px;border:1px solid transparent}
+nav a[aria-current="page"]{color:var(--ink);background:var(--panel);border-color:var(--line)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.banner{border-left:4px solid var(--bad);background:var(--badbg);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+.banner b{color:var(--bad)}
+.grid{display:grid;gap:12px}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:900px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.g2,.g4{grid-template-columns:minmax(0,1fr)}}
+.node{border:1.5px solid var(--line);border-radius:10px;padding:13px 14px;background:var(--panel);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;min-width:0}
+.node.ok{border-color:var(--ok);background:var(--okbg)} .node.warn{border-color:var(--warn);background:var(--warnbg)}
+.node.bad{border-color:var(--bad);background:var(--badbg)} .node.other{border-style:dashed;background:var(--panel2)}
+.node[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.node .nm{font:600 15px var(--mono);overflow-wrap:anywhere}
+.node .ln{font-size:13px;color:var(--mut);margin-top:3px}
+.tag{display:inline-block;font:600 10.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;border-radius:4px;padding:2px 6px;margin-top:8px}
+.tag.ok{color:var(--ok);border:1px solid var(--ok)} .tag.warn{color:var(--warn);border:1px solid var(--warn)} .tag.bad{color:var(--bad);border:1px solid var(--bad)} .tag.other{color:var(--faint);border:1px solid var(--line)}
+.tier{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:16px 0 8px}
+.evidence{margin-top:16px}
+pre{font:13px/1.5 var(--mono);background:var(--code);border:1px solid var(--line2);border-radius:8px;padding:12px;overflow-x:auto;margin:8px 0;white-space:pre}
+pre .hl{background:var(--badbg);color:var(--bad);font-weight:600}
+pre .gd{background:var(--okbg);color:var(--ok);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.tile .k{font:600 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.tile .v{font:600 24px var(--mono)} .tile .v.ok{color:var(--ok)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line2);white-space:nowrap}
+th{font:600 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+td.n,th.n{text-align:right;font-family:var(--mono)}
+td.p{font-family:var(--mono);font-size:12.5px}
+.y{color:var(--ok);font-weight:600} .no{color:var(--bad);font-weight:600}
+input[type=search],input[type=text],textarea{font:14px var(--sans);width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+textarea{min-height:110px;resize:vertical;font-family:var(--sans)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:500 13px var(--sans);padding:7px 12px;border:0;background:var(--panel);color:var(--mut);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.btn{font:500 13px var(--sans);padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.score{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (max-width:700px){.score{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sc{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--panel2);min-width:0}
+.sc .k{font:600 10.5px var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+.sc .v{font:600 16px var(--mono)}
+.sc.good{border-color:var(--ok);background:var(--okbg)} .sc.good .v{color:var(--ok)}
+.sc.badc{border-color:var(--bad);background:var(--badbg)} .sc.badc .v{color:var(--bad)}
+.why{margin:10px 0 0;padding-left:18px;color:var(--bad);font-size:13.5px}
+.q{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.q .id{font:600 12px var(--mono);color:var(--faint);min-width:34px}
+.q .pr{font:500 11px var(--sans);color:var(--accent);background:var(--accentbg);border-radius:4px;padding:1px 6px;margin-left:auto;white-space:nowrap;align-self:flex-start}
+.diff{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:800px){.diff{grid-template-columns:minmax(0,1fr)}}
+.change{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.change .w{font:600 11px var(--mono);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.change .w.edit{background:var(--warnbg);color:var(--warn)} .change .w.keep{background:var(--okbg);color:var(--ok)}
+footer{margin-top:24px;font-size:12.5px;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Which Inference Analytics?</h1>
+  <p class="lede">An entity and technical audit of inferenceanalytics.ai, inferagents.ai, inferch.ai and payeragents.ai, run on <span class="mono">2026-11-10</span>. Every number below comes from <span class="mono">05_site_audit.py</span> run against a saved copy of all four sites.</p>
+
+  <nav aria-label="Sections">
+    <a href="#entity" data-tab="entity">Who is who</a>
+    <a href="#audit" data-tab="audit">Site audit</a>
+    <a href="#fixes" data-tab="fixes">Fixes</a>
+    <a href="#ai" data-tab="ai">AI answers</a>
+    <a href="#plan" data-tab="plan">First 30 days</a>
+  </nav>
+
+  <!-- ============ ENTITY ============ -->
+  <section data-panel="entity">
+    <div class="banner"><b>PayerAgents' structured data says it is the same entity as a different company's LinkedIn page.</b> That company is also called Inference Analytics, and it sells forecasting tools. Click any card for the evidence.</div>
+    <div class="tier">Your parent site</div>
+    <div class="grid" id="tierParent"></div>
+    <div class="tier">Your product sites</div>
+    <div class="grid g3" id="tierProducts"></div>
+    <div class="tier">Outside your sites</div>
+    <div class="grid g4" id="tierThird"></div>
+    <div class="card evidence" id="evidence" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ AUDIT ============ -->
+  <section data-panel="audit" hidden>
+    <p class="lede">The good news first, because it is most of the story: on your own domain, the foundation is already laid. Rebuilding it would be billable work with nothing to show for it.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0">Every page in the sitemap</h2>
+        <div style="flex:1 1 220px;max-width:320px"><input type="search" id="pageFilter" placeholder="Filter by path" aria-label="Filter pages by path"></div>
+      </div>
+      <div class="tbl"><table>
+        <thead><tr><th>Path</th><th class="n">Status</th><th class="n">Title</th><th class="n">Description</th><th class="n">H1</th><th>Canonical</th><th>Structured data</th><th class="n">Words</th></tr></thead>
+        <tbody id="pageRows"></tbody>
+      </table></div>
+      <p class="faint" style="font-size:12.5px;margin-top:8px">Title and description are character counts. Canonical is "self" when it points to the page itself.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Host variants</h2>
+      <p class="mut">Hosts that answer 200 without redirecting. The canonicals already tell Google which one is real; a 301 also consolidates links that point at the wrong host.</p>
+      <div class="tbl"><table><thead><tr><th>Host</th><th>First response</th><th>Chain</th></tr></thead><tbody id="hostRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ FIXES ============ -->
+  <section data-panel="fixes" hidden>
+    <div class="card">
+      <h2>PayerAgents: one block, copied from your own InferAgents site</h2>
+      <div class="row" style="margin-bottom:8px"><div class="seg" role="group" aria-label="Before or after">
+        <button type="button" data-ba="before" aria-pressed="true">On payeragents.ai today</button>
+        <button type="button" data-ba="after" aria-pressed="false">After the fix</button>
+      </div></div>
+      <pre id="baCode"></pre>
+      <p class="mut" id="baNote"></p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Inferch: pick one address, then four places agree</h2>
+      <p class="mut">Which host keeps the address is a data question: whichever has more referring domains in Ahrefs. Choose one to see what changes.</p>
+      <div class="seg" role="group" aria-label="Inferch address">
+        <button type="button" data-ic="ai" aria-pressed="true">inferch.ai wins</button>
+        <button type="button" data-ic="com" aria-pressed="false">inferch.com wins</button>
+      </div>
+      <div id="icList" style="margin-top:10px"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Redirects, nginx (all four sites run it)</h2>
+      <pre id="nginx"></pre>
+    </div>
+  </section>
+
+  <!-- ============ AI ============ -->
+  <section data-panel="ai" hidden>
+    <div class="grid g2">
+      <div class="card">
+        <h2>Score an AI answer</h2>
+        <p class="mut">The same rules as <span class="mono">07_ai_visibility.py</span>. Paste what an engine said and the sources it listed. "Right entity" comes first, because a mention that describes the wrong company is worse than no mention.</p>
+        <div class="row" style="margin-bottom:8px" id="presets"></div>
+        <p class="faint" style="font-size:12.5px">The presets were written by hand to test each rule. They were not captured from any engine.</p>
+        <label class="faint" for="ans" style="font-size:12.5px">Answer</label>
+        <textarea id="ans"></textarea>
+        <label class="faint" for="srcs" style="font-size:12.5px;display:block;margin-top:8px">Sources, one per line</label>
+        <textarea id="srcs" style="min-height:70px;font-family:var(--mono);font-size:13px"></textarea>
+        <div class="score" id="score"></div>
+        <ul class="why" id="why"></ul>
+      </div>
+      <div class="card">
+        <h2>The 28 questions to ask every month</h2>
+        <div class="seg" role="group" aria-label="Question group" style="margin-bottom:8px">
+          <button type="button" data-g="all" aria-pressed="true">All</button>
+          <button type="button" data-g="entity" aria-pressed="false">Entity</button>
+          <button type="button" data-g="category" aria-pressed="false">Category</button>
+          <button type="button" data-g="product" aria-pressed="false">Product</button>
+        </div>
+        <div id="qList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAN ============ -->
+  <section data-panel="plan" hidden>
+    <div class="card">
+      <h2>Month one, in hours</h2>
+      <div class="tbl"><table><thead><tr><th>#</th><th>Work</th><th class="n">Hours</th></tr></thead><tbody id="planRows"></tbody></table></div>
+      <p class="mut" style="margin-top:10px">Fixes ship before the baseline is captured, so the baseline measures the corrected sites rather than a problem already being fixed.</p>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Reported every month, against the first month's baseline</h2>
+      <div class="tbl"><table><thead><tr><th>Measure</th><th>Source</th></tr></thead><tbody id="repRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <footer>Read-only audit: GET requests with an honest user agent, saved and reproducible. Prepared for Inference Analytics; not affiliated with any company named here.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var AUDIT = {"summary": {"sitemap_urls": 38, "pages_200": 38, "pages_with_one_h1": 38, "pages_with_self_canonical": 38, "pages_with_description": 38, "pages_with_jsonld": 38, "jsonld_parse_errors": 0, "noindex_pages": 0, "median_words": 852, "entity_errors": 1, "entity_warnings": 11, "page_errors": 0, "page_warnings": 0}, "entity": {"hosts": {"inferenceanalytics.ai": {"status": 200, "chain": [[200, "https://inferenceanalytics.ai/"]]}, "www.inferenceanalytics.ai": {"status": 200, "chain": [[200, "https://www.inferenceanalytics.ai/"]]}, "inferagents.ai": {"status": 200, "chain": [[200, "https://inferagents.ai/"]]}, "www.inferagents.ai": {"status": 200, "chain": [[200, "https://www.inferagents.ai/"]]}, "inferch.ai": {"status": 200, "chain": [[200, "https://inferch.ai/"]]}, "www.inferch.ai": {"status": 200, "chain": [[200, "https://www.inferch.ai/"]]}, "inferch.com": {"status": 200, "chain": [[200, "https://inferch.com/"]]}, "www.inferch.com": {"status": 200, "chain": [[200, "https://www.inferch.com/"]]}, "payeragents.ai": {"status": 200, "chain": [[200, "https://payeragents.ai/"]]}, "www.payeragents.ai": {"status": "ERR", "chain": [["ERR <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate ", "https://www.payeragents.ai/"]]}}, "products": {"InferAgents": {"url": "https://www.inferagents.ai/", "status": 200, "declared_by_parent": "https://www.inferagents.ai", "canonical": "https://www.inferagents.ai/", "links_to_parent": 14, "visible_parent_mentions": 9, "orgs": [{"name": "Inference Analytics", "sameAs": ["https://www.linkedin.com/company/inference-analytics-inc./"], "parentOrganization": null}]}, "Inferch": {"url": "https://inferch.ai/", "status": 200, "declared_by_parent": "https://inferch.ai", "canonical": "https://inferch.com/", "links_to_parent": 0, "visible_parent_mentions": 1, "orgs": []}, "PayerAgents": {"url": "https://payeragents.ai/", "status": 200, "declared_by_parent": "https://payeragents.ai", "canonical": "https://payeragents.ai/", "links_to_parent": 0, "visible_parent_mentions": 0, "orgs": [{"name": "PayerAgents.ai", "sameAs": ["https://www.linkedin.com/company/inference-analytics/"], "parentOrganization": {"@type": "Organization", "name": "Inference Analytics", "url": "https://inferenceanalytics.com"}}]}}, "brand": {"name": "Inference Analytics", "url": "https://www.inferenceanalytics.ai", "foundingDate": "2018", "sameAs": ["https://www.linkedin.com/company/inference-analytics-inc./"]}, "hosts_200": ["inferenceanalytics.ai", "www.inferenceanalytics.ai", "inferagents.ai", "www.inferagents.ai", "inferch.ai", "www.inferch.ai", "inferch.com", "www.inferch.com", "payeragents.ai"], "cbinsights_founded": "2016", "linkedin_other_description": "Inference Analytics | 112 followers on LinkedIn. Our tools Forecasting, Sentiment and Segmentation make advanced analytics accessible | Inference Analytics is an expert data analytics firm dedicated t", "linkedin_other_followers": "112", "linkedin_brand_followers": "1,778", "same_name_site": {"name": "Inference Analytics"}, "llms_txt_bytes": 14182}, "pages": [{"path": "/", "status": 200, "title_len": 59, "desc_len": 152, "h1": 1, "canonical_self": true, "types": ["FAQPage", "Organization", "SoftwareApplication", "WebSite"], "words": 1586}, {"path": "/ai-governance", "status": 200, "title_len": 44, "desc_len": 135, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1309}, {"path": "/blog", "status": 200, "title_len": 26, "desc_len": 156, "h1": 1, "canonical_self": true, "types": ["Blog", "BreadcrumbList", "Organization", "SoftwareApplication"], "words": 1015}, {"path": "/blog/ai-beyond-ehr-healthcare", "status": 200, "title_len": 53, "desc_len": 130, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 727}, {"path": "/blog/are-we-approaching-agi", "status": 200, "title_len": 45, "desc_len": 146, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 831}, {"path": "/blog/before-the-hype-building-ai-where-it-actually-matters", "status": 200, "title_len": 58, "desc_len": 153, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 550}, {"path": "/blog/counterintuitive-key-to-ai-in-regulated-industries", "status": 200, "title_len": 60, "desc_len": 126, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 890}, {"path": "/blog/foundation-model-independence-enterprise-ai", "status": 200, "title_len": 51, "desc_len": 152, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 516}, {"path": "/blog/healthcare-ai-can-moving-slower-reduce-risk", "status": 200, "title_len": 57, "desc_len": 137, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 397}, {"path": "/blog/healthcare-ai-implementation-institutional-knowledge", "status": 200, "title_len": 87, "desc_len": 163, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 1006}, {"path": "/blog/healthcare-people-shortage-ai-could-help", "status": 200, "title_len": 58, "desc_len": 129, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 436}, {"path": "/blog/human-side-of-making-ai-work-in-a-health-system", "status": 200, "title_len": 60, "desc_len": 123, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 669}, {"path": "/blog/is-ai-conscious-three-models-same-question", "status": 200, "title_len": 59, "desc_len": 154, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 632}, {"path": "/blog/is-saas-dying-ai-prototype-boom-regulated-industries", "status": 200, "title_len": 58, "desc_len": 144, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 1092}, {"path": "/blog/model-independence-by-design", "status": 200, "title_len": 50, "desc_len": 127, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 619}, {"path": "/blog/open-source-ai-is-cheaper-so-why-is-it-losing", "status": 200, "title_len": 59, "desc_len": 132, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 688}, {"path": "/blog/secret-to-healthcare-ai-is-human-partnership", "status": 200, "title_len": 49, "desc_len": 152, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 640}, {"path": "/blog/single-model-era-is-over-why-multimodel-ai-will-define-enterprise-strategy", "status": 200, "title_len": 50, "desc_len": 149, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 925}, {"path": "/blog/single-model-trap-why-enterprise-ai-needs-model-fusion", "status": 200, "title_len": 60, "desc_len": 137, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 1665}, {"path": "/blog/structured-data-meets-the-llm-inflection-point", "status": 200, "title_len": 48, "desc_len": 127, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 552}, {"path": "/blog/three-ai-agents-every-enterprise-needs", "status": 200, "title_len": 60, "desc_len": 142, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 1784}, {"path": "/blog/what-it-really-takes-to-bring-ai-into-a-health-system", "status": 200, "title_len": 60, "desc_len": 135, "h1": 1, "canonical_self": true, "types": ["BlogPosting", "BreadcrumbList", "Organization", "Person"], "words": 589}, {"path": "/company", "status": 200, "title_len": 54, "desc_len": 157, "h1": 1, "canonical_self": true, "types": ["AboutPage", "BreadcrumbList", "FAQPage", "Organization"], "words": 1005}, {"path": "/compare/hipaa-ai-agent-platforms", "status": 200, "title_len": 56, "desc_len": 146, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 852}, {"path": "/contact", "status": 200, "title_len": 32, "desc_len": 133, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "ContactPage", "Organization", "SoftwareApplication"], "words": 197}, {"path": "/dev-studio", "status": 200, "title_len": 52, "desc_len": 144, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "FAQPage", "Organization", "SoftwareApplication"], "words": 693}, {"path": "/healthcare", "status": 200, "title_len": 45, "desc_len": 141, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "CollectionPage", "Organization", "SoftwareApplication"], "words": 381}, {"path": "/healthcare/agentic-ai", "status": 200, "title_len": 47, "desc_len": 141, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1504}, {"path": "/healthcare/enterprise-rag", "status": 200, "title_len": 50, "desc_len": 135, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1415}, {"path": "/healthcare/hipaa-generative-ai", "status": 200, "title_len": 51, "desc_len": 143, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1668}, {"path": "/healthcare/multi-model-ai", "status": 200, "title_len": 51, "desc_len": 136, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1248}, {"path": "/healthcare/no-code-ai-agents", "status": 200, "title_len": 54, "desc_len": 136, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1282}, {"path": "/inferanalyzer", "status": 200, "title_len": 57, "desc_len": 156, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "FAQPage", "Organization", "SoftwareApplication"], "words": 699}, {"path": "/inferch", "status": 200, "title_len": 48, "desc_len": 155, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "FAQPage", "Organization", "SoftwareApplication"], "words": 840}, {"path": "/payeragents", "status": 200, "title_len": 58, "desc_len": 156, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "FAQPage", "Organization", "SoftwareApplication"], "words": 647}, {"path": "/platform", "status": 200, "title_len": 56, "desc_len": 157, "h1": 1, "canonical_self": true, "types": ["BreadcrumbList", "FAQPage", "Organization", "SoftwareApplication"], "words": 1446}, {"path": "/resources/healthcare-ai-evaluation-guide", "status": 200, "title_len": 50, "desc_len": 141, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1470}, {"path": "/security", "status": 200, "title_len": 52, "desc_len": 141, "h1": 1, "canonical_self": true, "types": ["Article", "BreadcrumbList", "FAQPage", "Organization"], "words": 1286}]};
+var QUERIES = [{"id": "E01", "group": "entity", "product": "brand", "question": "What is Inference Analytics?"}, {"id": "E02", "group": "entity", "product": "brand", "question": "Who founded Inference Analytics and when?"}, {"id": "E03", "group": "entity", "product": "brand", "question": "Is Inference Analytics HIPAA compliant?"}, {"id": "E04", "group": "entity", "product": "brand", "question": "How much does Inference Analytics cost?"}, {"id": "E05", "group": "entity", "product": "brand", "question": "Which health systems use Inference Analytics?"}, {"id": "E06", "group": "entity", "product": "PayerAgents", "question": "Who makes PayerAgents?"}, {"id": "E07", "group": "entity", "product": "Inferch", "question": "What company is behind Inferch?"}, {"id": "E08", "group": "entity", "product": "brand", "question": "Inference Analytics reviews"}, {"id": "C01", "group": "category", "product": "InferAgents", "question": "What is the best HIPAA compliant platform for building AI agents?"}, {"id": "C02", "group": "category", "product": "InferAgents", "question": "No-code AI agent builder for hospitals"}, {"id": "C03", "group": "category", "product": "InferAgents", "question": "How do health systems deploy AI agents without sending PHI to OpenAI?"}, {"id": "C04", "group": "category", "product": "Inferch", "question": "Secure way for hospital staff to use ChatGPT, Claude and Gemini in one place"}, {"id": "C05", "group": "category", "product": "Inferch", "question": "Multi-model AI workspace for regulated enterprises"}, {"id": "C06", "group": "category", "product": "Inferch", "question": "How can an enterprise reduce LLM inference costs across models?"}, {"id": "C07", "group": "category", "product": "InferAnalyzer", "question": "Ask questions of a SQL database in plain English for healthcare operations"}, {"id": "C08", "group": "category", "product": "InferAnalyzer", "question": "Conversational analytics tool that works with Tableau"}, {"id": "C09", "group": "category", "product": "PayerAgents", "question": "AI software for insurance denial appeals for private practices"}, {"id": "C10", "group": "category", "product": "PayerAgents", "question": "How to automate payer policy research for medical billing"}, {"id": "C11", "group": "category", "product": "PayerAgents", "question": "Tools that check CPT codes against payer policies"}, {"id": "C12", "group": "category", "product": "brand", "question": "Enterprise RAG for healthcare: which vendors are HIPAA compliant?"}, {"id": "C13", "group": "category", "product": "brand", "question": "How to evaluate a healthcare AI vendor"}, {"id": "C14", "group": "category", "product": "brand", "question": "Agentic AI companies in healthcare"}, {"id": "P01", "group": "product", "product": "InferAgents", "question": "What is InferAgents?"}, {"id": "P02", "group": "product", "product": "Inferch", "question": "What is Inferch and how does model fusion work?"}, {"id": "P03", "group": "product", "product": "InferAnalyzer", "question": "What does InferAnalyzer connect to?"}, {"id": "P04", "group": "product", "product": "PayerAgents", "question": "What does PayerAgents do?"}, {"id": "P05", "group": "product", "product": "PayerAgents", "question": "Does PayerAgents submit appeals automatically?"}, {"id": "P06", "group": "product", "product": "Inferch", "question": "Inferch pricing"}];
+var PLAN = {"rows": [["1", "Entity fixes specified, shipped with your web team, and re-audited: PayerAgents, Inferch, redirects, footer links", "8"], ["2", "Baselines: Search Console, GA4 lead events, rankings, and the first AI-answer capture across four engines", "8"], ["3", "Keyword and gap analysis in your Ahrefs or SEMrush, mapped onto the 38 existing pages", "10"], ["4", "Profile and citation clean-up: CB Insights, LinkedIn, directories that describe old products", "5"], ["5", "Page plan: which pages to strengthen, which to create, in priority order", "5"], ["6", "Reporting set up, first monthly report", "4"]], "total": 40, "report": [["Organic sessions and conversions to demo requests", "GA4"], ["Impressions, clicks, average position for tracked queries", "Search Console"], ["Rankings for the priority keyword set", "your Ahrefs or SEMrush"], ["AI answers that cite one of your domains", "07_ai_visibility.py"], ["Qualified leads from organic and AI referrals", "GA4 plus your CRM"], ["Entity health: errors and warnings across your four sites", "05_site_audit.py"]]};
+
+var $=function(id){return document.getElementById(id)};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function fmt(n){return Number(n).toLocaleString("en-US")}
+
+/* ---------- tabs ---------- */
+var TABS=["entity","audit","fixes","ai","plan"];
+function show(){var h=(location.hash||"#entity").slice(1);if(TABS.indexOf(h)<0)h="entity";
+  document.querySelectorAll("[data-panel]").forEach(function(p){p.hidden=p.getAttribute("data-panel")!==h});
+  document.querySelectorAll("nav a").forEach(function(a){if(a.getAttribute("data-tab")===h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")})}
+window.addEventListener("hashchange",show);
+
+/* ---------- entity ---------- */
+var E=AUDIT.entity, P=E.products;
+var NODES=[
+ {tier:"tierParent",id:"parent",cls:"ok",name:"inferenceanalytics.ai",lines:[AUDIT.summary.pages_200+" of "+AUDIT.summary.sitemap_urls+" sitemap pages clean","every AI crawler allowed, llms.txt published","sameAs lists "+E.brand.sameAs.length+" profile"],tag:["ok","clean on-site"],
+  ev:{h:"The parent site is the strongest part of the picture",p:["Every sitemap page answers 200, has one H1, a self-referencing canonical, a meta description and structured data that parses. robots.txt explicitly allows twenty named AI crawlers, and llms.txt has a section titled \"Entity structure (please use these names exactly)\".","The one gap: the Organization's sameAs lists a single profile. For a name shared with another company, an engine needs more than one place to check which is which."],code:'"sameAs": [\n  "'+E.brand.sameAs[0]+'"\n]'}},
+ {tier:"tierProducts",id:"inferagents",cls:"ok",name:"InferAgents",lines:["parent node with the right @id","right LinkedIn in sameAs",P.InferAgents.links_to_parent+" links to the parent"],tag:["ok","the pattern to copy"],
+  ev:{h:"InferAgents already does it right",p:["inferagents.ai carries the parent Organization node, with the same @id the parent site declares and your real LinkedIn page, and its product node names the parent as publisher. It links to the parent "+P.InferAgents.links_to_parent+" times and names it "+P.InferAgents.visible_parent_mentions+" times in visible text.","The fix for the other two product sites is to copy this, not to invent anything."],code:'{ "@type": "SoftwareApplication",\n  "name": "InferAgents",\n  "publisher": { "@id": "https://www.inferenceanalytics.ai/#organization" } }',good:true}},
+ {tier:"tierProducts",id:"inferch",cls:"warn",name:"Inferch",lines:["parent says "+P.Inferch.declared_by_parent.replace("https://",""),"its canonical says "+P.Inferch.canonical.replace("https://","").replace(/\/$/,""),P.Inferch.links_to_parent+" links to the parent"],tag:["warn","two addresses"],
+  ev:{h:"Inferch has two addresses",p:["The parent's schema, llms.txt and FAQ all put Inferch at inferch.ai. Every Inferch host, including inferch.ai itself, declares its canonical as inferch.com. And inferch.ai, www.inferch.ai, inferch.com and www.inferch.com all answer 200 without redirecting.","Which address wins is decided by referring domains, in Ahrefs, in week one. Then three hosts 301 to it and the other side changes to match."],code:'Parent:   "url": "'+P.Inferch.declared_by_parent+'"\nInferch:  <link rel="canonical" href="'+P.Inferch.canonical+'">'}},
+ {tier:"tierProducts",id:"payeragents",cls:"bad",name:"PayerAgents",lines:["sameAs: the other company's LinkedIn","parent never named in visible text",P.PayerAgents.links_to_parent+" links to the parent"],tag:["bad","points at the wrong company"],
+  ev:{h:"PayerAgents says it is the other Inference Analytics",p:["schema.org defines sameAs as the \"URL of a reference Web page that unambiguously indicates the item's identity.\" PayerAgents' Organization block sets it to linkedin.com/company/inference-analytics/, which belongs to a different company: "+E.linkedin_other_followers+" followers, forecasting, sentiment and segmentation tools.","Your page is /inference-analytics-inc./ with "+E.linkedin_brand_followers+" followers. And payeragents.ai names Inference Analytics in visible text "+P.PayerAgents.visible_parent_mentions+" times and links to it "+P.PayerAgents.links_to_parent+" times. Your own FAQ asks whether PayerAgents is a separate company; this is the likely source of that confusion."],
+      code:null,payer:true}},
+ {tier:"tierThird",id:"li_own",cls:"ok",name:"Your LinkedIn",lines:["/inference-analytics-inc./",E.linkedin_brand_followers+" followers","healthcare AI"],tag:["ok","yours"],
+  ev:{h:"Your LinkedIn page",p:["linkedin.com/company/inference-analytics-inc./ with "+E.linkedin_brand_followers+" followers. This is the profile your parent site and inferagents.ai both point to, correctly."]}},
+ {tier:"tierThird",id:"cbi",cls:"warn",name:"CB Insights",lines:["Founded Year "+E.cbinsights_founded,"your schema: "+E.brand.foundingDate],tag:["warn","year disagrees"],
+  ev:{h:"The founding year disagrees",p:["Your schema says "+E.brand.foundingDate+". CB Insights shows Founded Year "+E.cbinsights_founded+". Your FAQ does not give a year. An engine asked \"When was Inference Analytics founded?\" has to pick one.","Confirm the year internally, then correct whichever source is wrong. CB Insights profiles can be corrected by the company."]}},
+ {tier:"tierThird",id:"li_other",cls:"bad",name:"Other LinkedIn",lines:["/inference-analytics/",E.linkedin_other_followers+" followers","forecasting, sentiment"],tag:["bad","not you"],
+  ev:{h:"The LinkedIn page PayerAgents points to",p:["linkedin.com/company/inference-analytics/: "+E.linkedin_other_followers+" followers. Its own description: \""+(E.linkedin_other_description||"").replace(/&amp;/g,"&")+"\"","Nothing about this company is wrong. The only problem is that one of your pages names it as itself."]}},
+ {tier:"tierThird",id:"same",cls:"other",name:"inference-analytics.com",lines:["same name, different company","self-serve plan, 39 dollars a month"],tag:["other","one hyphen away"],
+  ev:{h:"A different company with your exact name",p:["inference-analytics.com is a separate business. Its Organization schema uses the name \""+E.same_name_site.name+"\", it sells forecasting, sentiment and segmentation, and its self-serve plan starts at 39 dollars a month.","An answer engine asked \"How much does Inference Analytics cost?\" has two candidates. You cannot change theirs; you can make yours unambiguous."]}}
+];
+var current="payeragents";
+function payerCode(){var o=null;(P.PayerAgents.orgs||[]).forEach(function(x){if(x.name==="PayerAgents.ai")o=x});
+  var pre=el("pre");
+  var lines=['"name": "PayerAgents.ai",','"parentOrganization": {','  "name": "'+o.parentOrganization.name+'",','  "url": "'+o.parentOrganization.url+'" },','"sameAs": ['];
+  lines.forEach(function(l){pre.appendChild(document.createTextNode(l+"\n"))});
+  pre.appendChild(document.createTextNode("  "));var hl=el("span","hl",'"'+o.sameAs[0]+'"');pre.appendChild(hl);pre.appendChild(document.createTextNode("\n]"));return pre}
+function renderNodes(){["tierParent","tierProducts","tierThird"].forEach(function(t){$(t).textContent=""});
+  NODES.forEach(function(n){var b=el("button","node "+n.cls);b.type="button";b.setAttribute("aria-pressed",n.id===current?"true":"false");
+    b.appendChild(el("div","nm",n.name));n.lines.forEach(function(l){b.appendChild(el("div","ln",l))});b.appendChild(el("span","tag "+n.tag[0],n.tag[1]));
+    b.addEventListener("click",function(){current=n.id;renderNodes();renderEvidence()});$(n.tier).appendChild(b)})}
+function renderEvidence(){var n=NODES.filter(function(x){return x.id===current})[0],ev=$("evidence");ev.textContent="";
+  ev.appendChild(el("h2",null,n.ev.h));n.ev.p.forEach(function(t){ev.appendChild(el("p",null,t))});
+  if(n.ev.payer)ev.appendChild(payerCode());else if(n.ev.code){var pre=el("pre");if(n.ev.good){var s=el("span","gd",n.ev.code);pre.appendChild(s)}else pre.textContent=n.ev.code;ev.appendChild(pre)}}
+
+/* ---------- audit ---------- */
+function renderAudit(){var S=AUDIT.summary;
+  [["Pages answering 200",S.pages_200+" / "+S.sitemap_urls],["One H1",S.pages_with_one_h1+" / "+S.pages_200],["Self canonical",S.pages_with_self_canonical+" / "+S.pages_200],["Structured data",S.pages_with_jsonld+" / "+S.pages_200],
+   ["Meta description",S.pages_with_description+" / "+S.pages_200],["JSON-LD parse errors",S.jsonld_parse_errors],["Noindex pages",S.noindex_pages],["Median words",fmt(S.median_words)]].forEach(function(t){
+    var d=el("div","tile");d.appendChild(el("div","k",t[0]));d.appendChild(el("div","v ok",String(t[1])));$("tiles").appendChild(d)});
+  function rows(f){var tb=$("pageRows");tb.textContent="";AUDIT.pages.filter(function(p){return !f||p.path.indexOf(f)>=0}).forEach(function(p){
+    var tr=el("tr");[[p.path,"p"],[p.status,"n"],[p.title_len,"n"],[p.desc_len,"n"],[p.h1,"n"],[p.canonical_self?"self":"elsewhere",p.canonical_self?"y":"no"],[p.types.join(", ")||"none",""],[fmt(p.words),"n"]].forEach(function(c){tr.appendChild(el("td",c[1],String(c[0])))});tb.appendChild(tr)})}
+  rows("");$("pageFilter").addEventListener("input",function(e){rows(e.target.value.trim())});
+  Object.keys(E.hosts).forEach(function(h){var r=E.hosts[h],tr=el("tr");var first=r.chain.length?String(r.chain[0][0]):"-";
+    var redirect=r.chain.length>1;tr.appendChild(el("td","p",h));tr.appendChild(el("td",first==="200"&&!redirect?"no":(first.indexOf("ERR")===0?"no":"y"),first.indexOf("ERR")===0?"no valid HTTPS":first));
+    tr.appendChild(el("td","p",r.chain.map(function(c){return String(c[0]).indexOf("ERR")===0?"error":c[0]}).join(" > ")));$("hostRows").appendChild(tr)})}
+
+/* ---------- fixes ---------- */
+var AFTER=['{','  "@context": "https://schema.org",','  "@graph": [','    {','      "@type": "Organization",','      "@id": "https://www.inferenceanalytics.ai/#organization",','      "name": "Inference Analytics",','      "url": "https://www.inferenceanalytics.ai",','      "sameAs": ["https://www.linkedin.com/company/inference-analytics-inc./"]','    },','    {','      "@type": "SoftwareApplication",','      "@id": "https://payeragents.ai/#product",','      "name": "PayerAgents",','      "url": "https://payeragents.ai/",','      "publisher": { "@id": "https://www.inferenceanalytics.ai/#organization" }','    }','  ]','}'];
+function ba(which){document.querySelectorAll("[data-ba]").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-ba")===which?"true":"false")});
+  var pre=$("baCode");pre.textContent="";
+  if(which==="before"){var p=payerCode();while(p.firstChild)pre.appendChild(p.firstChild);$("baNote").textContent="The highlighted line is the only machine-readable statement on payeragents.ai about who it is."}
+  else{AFTER.forEach(function(l){var good=/inference-analytics-inc|#organization/.test(l);if(good){pre.appendChild(el("span","gd",l))}else pre.appendChild(document.createTextNode(l));pre.appendChild(document.createTextNode("\n"))});
+    $("baNote").textContent="The same @id and LinkedIn page inferagents.ai already uses. Plus one visible footer line: \"PayerAgents is a product of Inference Analytics\", linked to the parent."}}
+document.querySelectorAll("[data-ba]").forEach(function(b){b.addEventListener("click",function(){ba(b.getAttribute("data-ba"))})});
+var IC={ai:[["edit","Inferch canonical, every page","inferch.com to inferch.ai"],["edit","Redirects","www.inferch.ai, inferch.com, www.inferch.com 301 to inferch.ai"],["keep","Parent schema @id and url","already inferch.ai"],["keep","Parent llms.txt","already inferch.ai"],["keep","Parent FAQ answer","already Inferch.ai"]],
+        com:[["keep","Inferch canonical","already inferch.com"],["edit","Redirects","inferch.ai, www.inferch.ai, www.inferch.com 301 to inferch.com"],["edit","Parent schema @id and url","inferch.ai to inferch.com"],["edit","Parent llms.txt","inferch.ai to inferch.com"],["edit","Parent FAQ answer","Inferch.ai to Inferch.com"]]};
+function ic(which){document.querySelectorAll("[data-ic]").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-ic")===which?"true":"false")});
+  var box=$("icList");box.textContent="";IC[which].forEach(function(c){var d=el("div","change");d.appendChild(el("span","w "+c[0],c[0]==="edit"?"change":"no change"));
+    var t=el("div");t.appendChild(el("b",null,c[1]));t.appendChild(el("div","mut",c[2]));d.appendChild(t);box.appendChild(d)});
+  var n=IC[which].filter(function(c){return c[0]==="edit"}).length;var s=el("p","faint",n+" changes. Either way, all four places end up saying one address.");s.style.marginTop="8px";s.style.fontSize="12.5px";box.appendChild(s)}
+document.querySelectorAll("[data-ic]").forEach(function(b){b.addEventListener("click",function(){ic(b.getAttribute("data-ic"))})});
+$("nginx").textContent=["# inferenceanalytics.ai -> www","server {","    listen 443 ssl;","    server_name inferenceanalytics.ai;","    return 301 https://www.inferenceanalytics.ai$request_uri;","}","","# inferagents.ai -> www","server {","    listen 443 ssl;","    server_name inferagents.ai;","    return 301 https://www.inferagents.ai$request_uri;","}","","# Inferch: the three hosts that lost -> the one that won","server {","    listen 443 ssl;","    server_name www.inferch.ai inferch.com www.inferch.com;","    return 301 https://inferch.ai$request_uri;","}"].join("\n");
+
+/* ---------- AI answer scorer: the rules in 07_ai_visibility.py ---------- */
+var BRAND=["Inference Analytics","InferAgents","Inferch","InferAnalyzer","PayerAgents"];
+var OWN=["inferenceanalytics.ai","inferenceanalytics.com","inferagents.ai","inferch.ai","inferch.com","payeragents.ai"];
+var WRONG=[[/\bforecasting\b/i,"describes forecasting, the other Inference Analytics' product"],[/\bsentiment\b/i,"describes sentiment analysis, the other company's product"],[/\bsegmentation\b/i,"describes segmentation, the other company's product"],[/\$\s?39\b|\bper month\b|\/month\b|\bmonthly plan/i,"quotes a self-serve monthly price"],[/\bInferenz\b|\bCaregence\b/i,"mixes in Inferenz, a different healthcare AI firm"],[/\bnference\b/i,"mixes in nference, a different clinical AI firm"]];
+var STALE=[[/\b(founded|established|started)\b[^.]{0,40}\b2016\b|\b2016\b[^.]{0,30}\bfounded\b/i,"founding year 2016; your schema says 2018"],[/\bIANN\b|Inference Analytics Neural Network/i,"an older product name"]];
+function host(u){try{var h=new URL(u).hostname.toLowerCase();return h.indexOf("www.")===0?h.slice(4):h}catch(e){return ""}}
+function pkey(u){try{var x=new URL(u);return (host(u)+x.pathname).replace(/\/+$/,"").toLowerCase()}catch(e){return ""}}
+function scoreAnswer(text,sources){var r={};r.mentioned=BRAND.some(function(n){return new RegExp("\\b"+n.replace(/ /g,"\\s")+"\\b","i").test(text)});
+  r.why=WRONG.filter(function(w){return w[0].test(text)}).map(function(w){return w[1]});
+  r.stale=STALE.filter(function(w){return w[0].test(text)}).map(function(w){return w[1]});
+  r.cited=sources.some(function(u){return OWN.indexOf(host(u))>=0||pkey(u)==="linkedin.com/company/inference-analytics-inc."});
+  r.wrongCite=sources.some(function(u){var k=pkey(u);return k!=="linkedin.com/company/inference-analytics-inc."&&(host(u)==="inference-analytics.com"||k==="linkedin.com/company/inference-analytics")});
+  r.right=r.mentioned&&!r.why.length&&!r.wrongCite;return r}
+var PRESETS=[
+ ["Clean","PayerAgents is a revenue cycle product from Inference Analytics, a Chicago healthcare AI company.","https://payeragents.ai/\nhttps://www.inferenceanalytics.ai/payeragents"],
+ ["Wrong company","Inference Analytics offers forecasting, sentiment and segmentation tools starting at 39 dollars per month.","https://www.inference-analytics.com/"],
+ ["Right words, wrong source","Inferch is built by Inference Analytics.","https://www.linkedin.com/company/inference-analytics/"],
+ ["Stale fact","Inference Analytics was founded in 2016 by Farrukh Khan.","https://www.cbinsights.com/company/inference-analytics"],
+ ["Not mentioned","Popular options for denial appeals include several RCM vendors.","https://example.com/rcm-list"]];
+function runScore(){var t=$("ans").value,s=$("srcs").value.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean),r=scoreAnswer(t,s),box=$("score");box.textContent="";
+  [["Mentioned",r.mentioned,true],["Right entity",r.right,true],["Cites you",r.cited,true],["Wrong citation",r.wrongCite,false],["Stale fact",r.stale.length>0,false]].forEach(function(c){
+    var good=c[2]?c[1]:!c[1];var d=el("div","sc "+(good?"good":"badc"));d.appendChild(el("div","k",c[0]));d.appendChild(el("div","v",c[1]?"yes":"no"));box.appendChild(d)});
+  var w=$("why");w.textContent="";r.why.concat(r.stale).concat(r.wrongCite?["cites the other company's page"]:[]).forEach(function(x){w.appendChild(el("li",null,x))})}
+PRESETS.forEach(function(p,i){var b=el("button","btn",p[0]);b.type="button";b.addEventListener("click",function(){$("ans").value=p[1];$("srcs").value=p[2];runScore()});$("presets").appendChild(b)});
+$("ans").addEventListener("input",runScore);$("srcs").addEventListener("input",runScore);
+function qlist(g){document.querySelectorAll("[data-g]").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-g")===g?"true":"false")});
+  var box=$("qList");box.textContent="";QUERIES.filter(function(q){return g==="all"||q.group===g}).forEach(function(q){var d=el("div","q");d.appendChild(el("span","id",q.id));d.appendChild(el("span",null,q.question));d.appendChild(el("span","pr",q.product));box.appendChild(d)})}
+document.querySelectorAll("[data-g]").forEach(function(b){b.addEventListener("click",function(){qlist(b.getAttribute("data-g"))})});
+
+/* ---------- plan ---------- */
+function renderPlan(){PLAN.rows.forEach(function(r){var tr=el("tr");tr.appendChild(el("td","n",r[0]));tr.appendChild(el("td",null,r[1]));tr.appendChild(el("td","n",r[2]));$("planRows").appendChild(tr)});
+  var tr=el("tr");tr.appendChild(el("td",null,""));tr.appendChild(el("td",null,"Total"));var t=el("td","n",String(PLAN.total));t.style.fontWeight="600";tr.appendChild(t);$("planRows").appendChild(tr);
+  PLAN.report.forEach(function(r){var tr=el("tr");tr.appendChild(el("td",null,r[0]));tr.appendChild(el("td","mut",r[1]));$("repRows").appendChild(tr)})}
+
+renderNodes();renderEvidence();renderAudit();ba("before");ic("ai");$("ans").value=PRESETS[2][1];$("srcs").value=PRESETS[2][2];runScore();qlist("all");renderPlan();show();
+})();
+</script>
+
+</body>
+</html>

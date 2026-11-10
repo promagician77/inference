@@ -1,0 +1,10 @@
+{
+  "name": "inference",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Entity and technical audit of Inference Analytics' four sites, with the fixes and an AI-answer scorer.",
+  "scripts": {
+    "dev": "node init && python3 -m http.server 4321",
+    "deploy": "vercel --prod"
+  }
+}
